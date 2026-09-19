@@ -32,7 +32,10 @@ import {
   Moon,
   Smartphone,
   Save,
-  Sliders
+  Sliders,
+  Video,
+  Clock,
+  Image as ImageIcon
 } from "lucide-react";
 
 // --- IMPORT IMAGES (Must match your folder structure exactly) ---
@@ -43,6 +46,24 @@ import chart4 from './datavisual_pics/chart4.jpeg';
 import chart5 from './datavisual_pics/chart5.jpeg';
 import predictionGrid from './datavisual_pics/prediction_grid.jpeg';
 import srmAnaly from './datavisual_pics/srm_analy.jpeg';
+
+// --- VIDEO HELPER: reads a video file's duration client-side before upload ---
+const getVideoDuration = (file) => {
+  return new Promise((resolve, reject) => {
+    const videoEl = document.createElement("video");
+    videoEl.preload = "metadata";
+    videoEl.onloadedmetadata = () => {
+      window.URL.revokeObjectURL(videoEl.src);
+      resolve(videoEl.duration);
+    };
+    videoEl.onerror = () => {
+      reject(new Error("Could not read video metadata"));
+    };
+    videoEl.src = URL.createObjectURL(file);
+  });
+};
+
+const MAX_VIDEO_DURATION_SECONDS = 30;
 
 // ==================================================================================
 //  1. AUTHENTICATION COMPONENT
@@ -376,6 +397,72 @@ const ResultCard = ({ result }) => {
   );
 };
 
+// --- VIDEO RESULT CARD (NEWLY ADDED) ---
+const VideoResultCard = ({ result }) => {
+  const isHighConfidence = result.confidence > 80;
+  const barColor = isHighConfidence ? "bg-green-500" : "bg-red-500";
+  const textColor = isHighConfidence ? "text-green-400" : "text-red-400";
+  const isReal = result.prediction === "REAL";
+  const badgeColor = isReal ? "bg-green-500/20 text-green-400 border-green-500/30" : "bg-red-500/20 text-red-400 border-red-500/30";
+
+  return (
+    <motion.div
+      initial={{ opacity: 0, scale: 0.95 }}
+      animate={{ opacity: 1, scale: 1 }}
+      className="card h-full flex flex-col"
+    >
+      <h3 className="card-title flex items-center gap-2">
+        <Video size={20} className="text-indigo-400"/> Video Analysis Result
+      </h3>
+
+      <div className="space-y-6 mt-6">
+        <div className="flex justify-between items-center p-3 bg-white/5 rounded-lg border border-white/5">
+          <span className="text-slate-400">Verdict</span>
+          <span className={`px-4 py-1.5 rounded-full text-sm font-bold border ${badgeColor} flex items-center gap-2`}>
+            {isReal ? <CheckCircle size={14}/> : <XCircle size={14}/>}
+            {result.prediction}
+          </span>
+        </div>
+
+        <div className="space-y-2">
+          <div className="flex justify-between text-sm">
+            <span className="text-slate-400">Average Fake Probability (Confidence)</span>
+            <span className={`font-mono font-bold ${textColor}`}>
+              {result.confidence.toFixed(2)}%
+            </span>
+          </div>
+
+          <div className="h-4 w-full bg-slate-900 rounded-full overflow-hidden border border-white/5 p-[2px]">
+            <motion.div 
+              initial={{ width: 0 }}
+              animate={{ width: `${result.confidence}%` }}
+              transition={{ duration: 1, ease: "easeOut" }}
+              className={`h-full rounded-full shadow-[0_0_12px_rgba(0,0,0,0.5)] ${barColor}`}
+            />
+          </div>
+
+          <p className="text-xs text-slate-500 mt-2 text-right">
+            {isHighConfidence 
+              ? "AI is highly certain of this result." 
+              : "Low confidence. Please verify manually."}
+          </p>
+        </div>
+
+        <div className="grid grid-cols-2 gap-3 pt-2">
+          <div className="p-3 bg-black/20 rounded-lg border border-white/5 text-center">
+            <p className="text-xs text-slate-500">Frames Analyzed</p>
+            <p className="text-lg font-bold text-white mt-1">{result.frames_analyzed}</p>
+          </div>
+          <div className="p-3 bg-black/20 rounded-lg border border-white/5 text-center">
+            <p className="text-xs text-slate-500">Video Duration</p>
+            <p className="text-lg font-bold text-white mt-1">{result.duration_seconds?.toFixed(1)}s</p>
+          </div>
+        </div>
+      </div>
+    </motion.div>
+  );
+};
+
 // --- SETTINGS PAGE (NEWLY ADDED) ---
 const SettingsPage = ({ user, onDeleteAccount }) => {
   const [sensitivity, setSensitivity] = useState(80);
@@ -500,60 +587,163 @@ const SettingsPage = ({ user, onDeleteAccount }) => {
   );
 };
 
-const Dashboard = ({ file, setFile, preview, setPreview, handleUpload, loading, result }) => (
-  <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-start">
-    <div className="card flex flex-col">
-      <h3 className="card-title flex items-center gap-2 mb-4">
-        <UploadCloud size={20} className="text-indigo-400"/> Upload Image
-      </h3>
+const ModeToggle = ({ mode, setMode }) => (
+  <div className="inline-flex items-center bg-[#0f172a] border border-white/10 rounded-xl p-1 mb-6">
+    <button
+      onClick={() => setMode("image")}
+      className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition-all
+        ${mode === "image" ? "bg-indigo-600 text-white shadow-lg" : "text-slate-400 hover:text-white"}`}
+    >
+      <ImageIcon size={16} /> Image
+    </button>
+    <button
+      onClick={() => setMode("video")}
+      className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition-all
+        ${mode === "video" ? "bg-indigo-600 text-white shadow-lg" : "text-slate-400 hover:text-white"}`}
+    >
+      <Video size={16} /> Video
+    </button>
+  </div>
+);
 
-      <div className="h-64 flex flex-col justify-center items-center bg-black/20 border-2 border-dashed border-slate-700 rounded-xl p-2 relative hover:border-indigo-500/50 transition-colors">
-        {preview ? (
-          <img 
-            src={preview} 
-            alt="Preview" 
-            className="w-full h-full object-contain rounded-lg" 
-          />
+const Dashboard = ({
+  mode, setMode,
+  // Image props (unchanged)
+  file, setFile, preview, setPreview, handleUpload, loading, result,
+  // Video props (new)
+  videoFile, setVideoFile, videoPreview, setVideoPreview, handleVideoUpload, videoLoading, videoResult
+}) => (
+  <div>
+    <ModeToggle mode={mode} setMode={setMode} />
+
+    {mode === "image" ? (
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-start">
+        <div className="card flex flex-col">
+          <h3 className="card-title flex items-center gap-2 mb-4">
+            <UploadCloud size={20} className="text-indigo-400"/> Upload Image
+          </h3>
+
+          <div className="h-64 flex flex-col justify-center items-center bg-black/20 border-2 border-dashed border-slate-700 rounded-xl p-2 relative hover:border-indigo-500/50 transition-colors">
+            {preview ? (
+              <img 
+                src={preview} 
+                alt="Preview" 
+                className="w-full h-full object-contain rounded-lg" 
+              />
+            ) : (
+              <div className="text-center p-6">
+                <div className="w-12 h-12 bg-slate-800 rounded-full flex items-center justify-center mx-auto mb-3 text-slate-500">
+                  <UploadCloud size={24} />
+                </div>
+                <p className="text-slate-400 font-medium text-sm">Drag & drop or click to upload</p>
+                <p className="text-slate-600 text-xs mt-1">Supports JPG, PNG</p>
+              </div>
+            )}
+            
+            <input
+              type="file"
+              accept="image/*"
+              className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+              onChange={(e) => {
+                const selected = e.target.files[0];
+                if (selected) {
+                  setFile(selected);
+                  setPreview(URL.createObjectURL(selected));
+                }
+              }}
+            />
+          </div>
+
+          <button
+            onClick={handleUpload}
+            disabled={loading || !file}
+            className={`primary-btn w-full mt-6 py-3 text-base flex justify-center items-center gap-3
+              ${!file ? 'opacity-50 cursor-not-allowed' : 'hover:scale-[1.02] active:scale-[0.98]'}`}
+          >
+            {loading ? <div className="loader" /> : "Run Detection"}
+          </button>
+        </div>
+
+        {result ? (
+          <ResultCard result={result} />
         ) : (
-          <div className="text-center p-6">
-            <div className="w-12 h-12 bg-slate-800 rounded-full flex items-center justify-center mx-auto mb-3 text-slate-500">
-              <UploadCloud size={24} />
-            </div>
-            <p className="text-slate-400 font-medium text-sm">Drag & drop or click to upload</p>
-            <p className="text-slate-600 text-xs mt-1">Supports JPG, PNG</p>
+          <div className="card h-full min-h-[300px] flex flex-col justify-center items-center text-center p-12 opacity-50 border-dashed">
+            <Activity size={48} className="text-slate-700 mb-4"/>
+            <p className="text-slate-500 font-medium">Run a detection to see analysis results here.</p>
           </div>
         )}
-        
-        <input
-          type="file"
-          accept="image/*"
-          className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
-          onChange={(e) => {
-            const selected = e.target.files[0];
-            if (selected) {
-              setFile(selected);
-              setPreview(URL.createObjectURL(selected));
-            }
-          }}
-        />
       </div>
-
-      <button
-        onClick={handleUpload}
-        disabled={loading || !file}
-        className={`primary-btn w-full mt-6 py-3 text-base flex justify-center items-center gap-3
-          ${!file ? 'opacity-50 cursor-not-allowed' : 'hover:scale-[1.02] active:scale-[0.98]'}`}
-      >
-        {loading ? <div className="loader" /> : "Run Detection"}
-      </button>
-    </div>
-
-    {result ? (
-      <ResultCard result={result} />
     ) : (
-      <div className="card h-full min-h-[300px] flex flex-col justify-center items-center text-center p-12 opacity-50 border-dashed">
-        <Activity size={48} className="text-slate-700 mb-4"/>
-        <p className="text-slate-500 font-medium">Run a detection to see analysis results here.</p>
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-start">
+        <div className="card flex flex-col">
+          <h3 className="card-title flex items-center gap-2 mb-4">
+            <UploadCloud size={20} className="text-indigo-400"/> Upload Video
+          </h3>
+
+          <div className="h-64 flex flex-col justify-center items-center bg-black/20 border-2 border-dashed border-slate-700 rounded-xl p-2 relative hover:border-indigo-500/50 transition-colors">
+            {videoPreview ? (
+              <video
+                src={videoPreview}
+                controls
+                muted
+                className="w-full h-full object-contain rounded-lg"
+              />
+            ) : (
+              <div className="text-center p-6">
+                <div className="w-12 h-12 bg-slate-800 rounded-full flex items-center justify-center mx-auto mb-3 text-slate-500">
+                  <Video size={24} />
+                </div>
+                <p className="text-slate-400 font-medium text-sm">Drag & drop or click to upload</p>
+                <p className="text-slate-600 text-xs mt-1">Supports MP4, MOV, WEBM — up to {MAX_VIDEO_DURATION_SECONDS}s</p>
+              </div>
+            )}
+
+            <input
+              type="file"
+              accept="video/*"
+              className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+              onChange={async (e) => {
+                const selected = e.target.files[0];
+                if (!selected) return;
+
+                try {
+                  const duration = await getVideoDuration(selected);
+                  if (duration > MAX_VIDEO_DURATION_SECONDS) {
+                    alert(`Video is too long (${duration.toFixed(1)}s). Please select a video up to ${MAX_VIDEO_DURATION_SECONDS} seconds.`);
+                    e.target.value = "";
+                    return;
+                  }
+                  setVideoFile(selected);
+                  setVideoPreview(URL.createObjectURL(selected));
+                } catch (err) {
+                  alert("Could not read this video file. Please try a different file.");
+                  e.target.value = "";
+                }
+              }}
+            />
+          </div>
+
+          <button
+            onClick={handleVideoUpload}
+            disabled={videoLoading || !videoFile}
+            className={`primary-btn w-full mt-6 py-3 text-base flex justify-center items-center gap-3
+              ${!videoFile ? 'opacity-50 cursor-not-allowed' : 'hover:scale-[1.02] active:scale-[0.98]'}`}
+          >
+            {videoLoading ? <div className="loader" /> : "Run Video Detection"}
+          </button>
+          <p className="text-xs text-slate-500 mt-3 text-center">
+            Analyzes 16 evenly spaced frames • Max {MAX_VIDEO_DURATION_SECONDS} seconds
+          </p>
+        </div>
+
+        {videoResult ? (
+          <VideoResultCard result={videoResult} />
+        ) : (
+          <div className="card h-full min-h-[300px] flex flex-col justify-center items-center text-center p-12 opacity-50 border-dashed">
+            <Activity size={48} className="text-slate-700 mb-4"/>
+            <p className="text-slate-500 font-medium">Run a video detection to see analysis results here.</p>
+          </div>
+        )}
       </div>
     )}
   </div>
@@ -642,13 +832,24 @@ const HistoryList = ({ history, onDeleteItem, onClearHistory }) => {
               className="history-card group hover:bg-slate-800/50 transition-colors flex items-center justify-between"
             >
               <div className="flex items-center gap-4 flex-1">
-                <img src={item.image} alt="Thumbnail" className="border border-white/10 w-12 h-12 rounded-lg object-cover" />
+                {item.type === "video" ? (
+                  <div className="border border-white/10 w-12 h-12 rounded-lg bg-slate-800 flex items-center justify-center text-indigo-400 flex-shrink-0">
+                    <Video size={20} />
+                  </div>
+                ) : (
+                  <img src={item.image} alt="Thumbnail" className="border border-white/10 w-12 h-12 rounded-lg object-cover" />
+                )}
                 
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-3">
                     <span className={`text-sm font-bold px-2 py-0.5 rounded ${item.prediction === 'REAL' ? 'text-green-400 bg-green-500/10' : 'text-red-400 bg-red-500/10'}`}>
                       {item.prediction}
                     </span>
+                    {item.type === "video" && (
+                      <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 flex items-center gap-1">
+                        <Video size={10} /> VIDEO
+                      </span>
+                    )}
                     <span className="text-xs text-slate-500 font-mono">
                       {new Date(item.id).toLocaleString()}
                     </span>
@@ -802,6 +1003,13 @@ export default function App() {
   const [loading, setLoading] = useState(false);
   const [page, setPage] = useState("dashboard");
 
+  // --- NEW: Video detection state (kept separate from image state above) ---
+  const [mode, setMode] = useState("image"); // "image" | "video"
+  const [videoFile, setVideoFile] = useState(null);
+  const [videoPreview, setVideoPreview] = useState(null);
+  const [videoResult, setVideoResult] = useState(null);
+  const [videoLoading, setVideoLoading] = useState(false);
+
   // 2. Initialize HISTORY from LocalStorage immediately (The Fix!)
   // This prevents the empty [] from overwriting your data on refresh
   const [history, setHistory] = useState(() => {
@@ -847,6 +1055,10 @@ export default function App() {
       setFile(null);
       setPreview(null);
       setResult(null);
+      // --- NEW: also reset video state on logout ---
+      setVideoFile(null);
+      setVideoPreview(null);
+      setVideoResult(null);
     }
   };
 
@@ -892,6 +1104,7 @@ export default function App() {
           prediction: data.prediction,
           confidence: data.confidence,
           image: preview,
+          type: "image", // additive field; existing older entries default to "image" when rendered
         },
         ...prev.slice(0, 50), 
       ]);
@@ -899,6 +1112,59 @@ export default function App() {
       alert("Backend not reachable or Error occurred 😢");
     } finally {
       setLoading(false);
+    }
+  };
+
+  // --- NEW: Video detection handler (mirrors handleUpload, does not touch it) ---
+  const handleVideoUpload = async () => {
+    if (!videoFile) return alert("Please select a video");
+
+    // Client-side duration re-check (defense in depth; backend also validates)
+    try {
+      const duration = await getVideoDuration(videoFile);
+      if (duration > MAX_VIDEO_DURATION_SECONDS) {
+        alert(`Video is too long (${duration.toFixed(1)}s). Please select a video up to ${MAX_VIDEO_DURATION_SECONDS} seconds.`);
+        return;
+      }
+    } catch (e) {
+      alert("Could not verify video duration. Please try a different file.");
+      return;
+    }
+
+    const formData = new FormData();
+    formData.append("file", videoFile);
+
+    try {
+      setVideoLoading(true);
+      const response = await fetch(
+  "http://127.0.0.1:8000/predict/video", {
+        method: "POST",
+        body: formData,
+      });
+
+      if (!response.ok) {
+        const errData = await response.json().catch(() => null);
+        throw new Error(errData?.detail || "Server Error");
+      }
+
+      const data = await response.json();
+      setVideoResult(data);
+
+      setHistory((prev) => [
+        {
+          id: Date.now(),
+          prediction: data.prediction,
+          confidence: data.confidence,
+          type: "video",
+          frames_analyzed: data.frames_analyzed,
+          duration_seconds: data.duration_seconds,
+        },
+        ...prev.slice(0, 50),
+      ]);
+    } catch (e) {
+      alert(e.message || "Backend not reachable or Error occurred 😢");
+    } finally {
+      setVideoLoading(false);
     }
   };
 
@@ -983,6 +1249,8 @@ export default function App() {
           >
             {page === "dashboard" && (
               <Dashboard 
+                mode={mode}
+                setMode={setMode}
                 file={file} 
                 setFile={setFile} 
                 preview={preview} 
@@ -990,6 +1258,13 @@ export default function App() {
                 handleUpload={handleUpload}
                 loading={loading}
                 result={result}
+                videoFile={videoFile}
+                setVideoFile={setVideoFile}
+                videoPreview={videoPreview}
+                setVideoPreview={setVideoPreview}
+                handleVideoUpload={handleVideoUpload}
+                videoLoading={videoLoading}
+                videoResult={videoResult}
               />
             )}
             

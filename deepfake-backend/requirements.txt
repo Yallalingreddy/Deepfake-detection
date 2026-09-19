@@ -21,7 +21,7 @@ nvidia-nccl-cu12==2.21.5
 nvidia-nvjitlink-cu12==12.6.85
 
 # Image Processing and Augmentation
-opencv-python==4.10.0.84
+opencv-python-headless
 Pillow>=10.0.0
 imgaug>=0.4.0
 albumentations>=1.4.0
@@ -45,3 +45,4 @@ tensorboard>=2.20.0
 fastapi>=0.115.0
 uvicorn[standard]>=0.30.0
 python-multipart>=0.0.9
+
