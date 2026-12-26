@@ -722,7 +722,7 @@ const AboutPage = () => {
           </div>
           <div className="p-6 rounded-xl bg-[#020617] border border-white/5 hover:border-indigo-500/30 transition-colors">
             <h4 className="text-slate-400 text-sm font-bold uppercase tracking-wider mb-2">Datasets</h4>
-            <p className="text-slate-300">CIFAKE, FaceForensics++, Celeb-DF</p>
+            <p className="text-slate-300">CIFAKE,WildDeepfake, Celeb-DF</p>
           </div>
           <div className="p-6 rounded-xl bg-[#020617] border border-white/5 hover:border-indigo-500/30 transition-colors">
             <h4 className="text-slate-400 text-sm font-bold uppercase tracking-wider mb-2">Inference</h4>
@@ -739,23 +739,23 @@ const AboutPage = () => {
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
             <div className="p-4 rounded-lg bg-[#020617] border border-white/5">
               <p className="text-slate-500 text-xs font-bold uppercase mb-1">AUC</p>
-              <p className="text-green-400 font-bold text-xl">99.13%</p>
+              <p className="text-green-400 font-bold text-xl">94.79%</p>
             </div>
             <div className="p-4 rounded-lg bg-[#020617] border border-white/5">
               <p className="text-slate-500 text-xs font-bold uppercase mb-1">Accuracy</p>
-              <p className="text-white font-bold text-xl">94.78%</p>
+              <p className="text-white font-bold text-xl">94.63%</p>
             </div>
             <div className="p-4 rounded-lg bg-[#020617] border border-white/5">
               <p className="text-slate-500 text-xs font-bold uppercase mb-1">Precision</p>
-              <p className="text-white font-bold text-xl">93.46%</p>
+              <p className="text-white font-bold text-xl">91.34%</p>
             </div>
             <div className="p-4 rounded-lg bg-[#020617] border border-white/5">
               <p className="text-slate-500 text-xs font-bold uppercase mb-1">Recall</p>
-              <p className="text-white font-bold text-xl">96.21%</p>
+              <p className="text-white font-bold text-xl">98.52%</p>
             </div>
             <div className="p-4 rounded-lg bg-[#020617] border border-white/5">
               <p className="text-slate-500 text-xs font-bold uppercase mb-1">F1 Score</p>
-              <p className="text-white font-bold text-xl">94.81%</p>
+              <p className="text-white font-bold text-xl">94.79%</p>
             </div>
           </div>
         </div>
